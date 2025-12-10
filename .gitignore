@@ -1,0 +1,40 @@
+# OpenSSL source code
+openssl/
+
+# Build artifacts
+*.o
+*.a
+*.so
+*.so.*
+build/
+build-*/
+
+# Test results and generated certificates
+pq_test_results/
+pq_ca/
+pq_subca/
+pq_ocsp/
+pq_subca_ocsp/
+*.pem
+*.key
+*.csr
+*.crt
+*.der
+*.bin
+*.txt
+!README.md
+!LICENSE
+!LICENSE.OpenSSL
+
+# Temporary files
+*.tmp
+*.log
+*~
+.DS_Store
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+

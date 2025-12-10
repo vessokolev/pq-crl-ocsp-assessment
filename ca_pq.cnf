@@ -1,0 +1,97 @@
+#
+# OpenSSL configuration file for Post-Quantum CA certificates
+#
+# Author: Veselin Kolev <vlk@lcpe.uni-sofia.bg>
+# Date: 2025-12-10
+#
+# This configuration file is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+
+[ req ]
+default_bits		= 2048
+default_keyfile 	= privkey.pem
+prompt			= no
+distinguished_name	= req_distinguished_name
+x509_extensions         = v3_ca
+string_mask             = utf8only
+
+[ req_distinguished_name ]
+countryName			= US
+stateOrProvinceName		= State
+localityName			= City
+organizationName		= Post-Quantum CA Organization
+organizationalUnitName		= Post-Quantum CA Unit
+commonName			= Post-Quantum Root CA
+
+[ v3_ca ]
+# Extensions for a CA certificate
+basicConstraints = critical, CA:TRUE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always, issuer:always
+keyUsage = critical, cRLSign, keyCertSign
+
+[ v3_intermediate_ca ]
+# Extensions for an intermediate CA certificate
+basicConstraints = critical, CA:TRUE, pathlen:0
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always, issuer:always
+keyUsage = critical, cRLSign, keyCertSign
+
+[ usr_cert ]
+# Extensions for end-entity certificates
+basicConstraints = CA:FALSE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid, issuer
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth, clientAuth
+
+[ signer_cert ]
+# Extensions for signing-only certificates
+basicConstraints = CA:FALSE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid, issuer
+keyUsage = critical, digitalSignature
+
+[ ocsp_cert ]
+# Extensions for OCSP responder certificates
+basicConstraints = CA:FALSE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid, issuer
+keyUsage = critical, digitalSignature, nonRepudiation
+extendedKeyUsage = OCSPSigning
+
+[ ca ]
+default_ca = CA_default
+
+[ CA_default ]
+# Directory and file locations
+dir = ./pq_ca
+certs = $dir
+crl_dir = $dir/crl
+database = $dir/index.txt
+new_certs_dir = $dir/newcerts
+serial = $dir/serial
+crlnumber = $dir/crlnumber
+crl = $dir/crl.pem
+private_key = $dir/private/cakey.pem
+certificate = $dir/cacert.pem
+
+# CRL settings
+default_crl_days = 30
+crl_extensions = crl_ext
+
+# Certificate settings
+default_days = 365
+default_md = default
+
+# Name options
+name_opt = ca_default
+cert_opt = ca_default
+
+[ crl_ext ]
+# CRL extensions
+authorityKeyIdentifier = keyid:always, issuer:always
+
