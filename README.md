@@ -859,7 +859,7 @@ The configuration file includes sections for:
 - `ca_pq.cnf` - OpenSSL configuration for post-quantum PKI
 
 ### Documentation
-- `POST_QUANTUM_PKI_COMPLETE_GUIDE.md` - This document (complete guide)
+- `README.md` - This document (complete guide)
 
 ---
 
