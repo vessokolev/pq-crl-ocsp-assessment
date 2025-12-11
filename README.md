@@ -17,6 +17,7 @@ This guide demonstrates how to build a complete Public Key Infrastructure (PKI) 
 - Certificate Revocation Lists (CRLs)
 - OCSP Responses (for Root CA and Sub-CAs)
 - Certificate Chains
+- PKCS#12 Key/Certificate Containers
 
 ## Table of Contents
 
@@ -27,8 +28,9 @@ This guide demonstrates how to build a complete Public Key Infrastructure (PKI) 
 5. [CRL Generation](#crl-generation)
 6. [OCSP Setup](#ocsp-setup)
 7. [Sub-CA with OCSP and Certificate Chains](#sub-ca-with-ocsp-and-certificate-chains)
-8. [Verification and Troubleshooting](#verification-and-troubleshooting)
-9. [Complete Examples](#complete-examples)
+8. [PKCS#12 Support](#pkcs12-support)
+9. [Verification and Troubleshooting](#verification-and-troubleshooting)
+10. [Complete Examples](#complete-examples)
 
 ---
 
@@ -859,6 +861,73 @@ curl -X POST \
 
 ---
 
+## PKCS#12 Support
+
+### CONFIRMED: PKCS#12 Works with Post-Quantum Algorithms
+
+PKCS#12 (`.p12`/`.pfx`) format fully supports post-quantum keys and certificates. You can create, export, and import PKCS#12 files containing ML-DSA and SLH-DSA keys and certificates.
+
+### Create PKCS#12 File
+
+```bash
+# Generate PQ key
+openssl genpkey -algorithm ML-DSA-44 -out key.pem
+
+# Create self-signed certificate
+openssl req -new -x509 -key key.pem -out cert.pem \
+    -days 365 -subj "/CN=Test PQ Certificate"
+
+# Create PKCS#12 file
+openssl pkcs12 -export -inkey key.pem -in cert.pem \
+    -out keycert.p12 -passout pass:password
+```
+
+### Extract from PKCS#12
+
+```bash
+# Extract certificate
+openssl pkcs12 -in keycert.p12 -clcerts -nokeys \
+    -out cert.pem -passin pass:password
+
+# Extract private key
+openssl pkcs12 -in keycert.p12 -nocerts -nodes \
+    -out key.pem -passin pass:password
+
+# View PKCS#12 info
+openssl pkcs12 -in keycert.p12 -noout -info \
+    -passin pass:password
+```
+
+### Verify PKCS#12 Contents
+
+```bash
+# Check certificate signature algorithm
+openssl x509 -in cert.pem -text -noout | grep "Signature Algorithm"
+
+# Check key algorithm
+openssl pkey -in key.pem -text -noout | head -1
+```
+
+**Expected:** Both should show the post-quantum algorithm (e.g., `ML-DSA-44`, `SLH-DSA-SHA2-128s`)
+
+### Test PKCS#12 Support
+
+Run the comprehensive test script:
+
+```bash
+./test_pkcs12_pq.sh
+```
+
+This script tests:
+- ML-DSA-44, ML-DSA-65, ML-DSA-87
+- SLH-DSA-SHA2-128s, SLH-DSA-SHA2-192s, SLH-DSA-SHAKE-256s
+- PKCS#12 creation, extraction, and verification
+- Algorithm matching between keys and certificates
+
+**All tested algorithms work correctly with PKCS#12!**
+
+---
+
 ## Complete Examples
 
 ### Example 1: Full PKI Setup
@@ -964,6 +1033,13 @@ The configuration file includes sections for:
 - OCSP responses with chains: Verified
 - All signatures: Post-quantum algorithms
 
+**PKCS#12**
+- Creation: Works with all post-quantum algorithms
+- Export/Import: Successfully tested with ML-DSA and SLH-DSA
+- Key extraction: Preserves algorithm information
+- Certificate extraction: Maintains PQ signatures
+- Verification: All operations verified
+
 ---
 
 ## Key Findings
@@ -991,6 +1067,7 @@ The configuration file includes sections for:
 - `generate_pq_crl.sh` - Generate CRL
 - `test_pq_ocsp.sh` - Test OCSP with root CA
 - `test_subca_ocsp_chain.sh` - Test Sub-CA OCSP with chain
+- `test_pkcs12_pq.sh` - Test PKCS#12 support with post-quantum algorithms
 
 ### Configuration
 - `ca_pq.cnf` - OpenSSL configuration for post-quantum PKI
@@ -1015,7 +1092,7 @@ The configuration file includes sections for:
 
 **Complete post-quantum PKI infrastructure is fully functional with OpenSSL!**
 
-All standard PKI components (CA certificates, end-entity certificates, CRLs, OCSP) work seamlessly with NIST post-quantum digital signature algorithms. The implementation is production-ready and follows the same patterns as classical cryptography, making migration straightforward.
+All standard PKI components (CA certificates, end-entity certificates, CRLs, OCSP, PKCS#12) work seamlessly with NIST post-quantum digital signature algorithms. The implementation is production-ready and follows the same patterns as classical cryptography, making migration straightforward.
 
 **Status: Ready for Production Use**
 
