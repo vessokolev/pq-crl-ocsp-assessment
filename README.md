@@ -21,13 +21,14 @@ This guide demonstrates how to build a complete Public Key Infrastructure (PKI) 
 ## Table of Contents
 
 1. [Available Algorithms](#available-algorithms)
-2. [Quick Start](#quick-start)
-3. [CA Certificate Generation](#ca-certificate-generation)
-4. [CRL Generation](#crl-generation)
-5. [OCSP Setup](#ocsp-setup)
-6. [Sub-CA with OCSP and Certificate Chains](#sub-ca-with-ocsp-and-certificate-chains)
-7. [Verification and Troubleshooting](#verification-and-troubleshooting)
-8. [Complete Examples](#complete-examples)
+2. [Building OpenSSL 3.6.0 with Clang and LLD](#building-openssl-360-with-clang-and-lld)
+3. [Quick Start](#quick-start)
+4. [CA Certificate Generation](#ca-certificate-generation)
+5. [CRL Generation](#crl-generation)
+6. [OCSP Setup](#ocsp-setup)
+7. [Sub-CA with OCSP and Certificate Chains](#sub-ca-with-ocsp-and-certificate-chains)
+8. [Verification and Troubleshooting](#verification-and-troubleshooting)
+9. [Complete Examples](#complete-examples)
 
 ---
 
@@ -50,6 +51,140 @@ This guide demonstrates how to build a complete Public Key Infrastructure (PKI) 
 - SLH-DSA-SHAKE-128s/f, SLH-DSA-SHAKE-192s/f, SLH-DSA-SHAKE-256s/f
 
 **Note:** "s" variants have smaller signatures, "f" variants are faster.
+
+---
+
+## Building OpenSSL 3.6.0 with Clang and LLD
+
+This section explains how to build OpenSSL 3.6.0 with optimized build using clang and lld, ensuring support for ML-DSA and SLH-DSA post-quantum algorithms.
+
+### Prerequisites
+
+- OpenSSL 3.6.0 source code in `/home/user/build/openssl-3.6.0`
+- clang compiler installed
+- lld linker installed
+- Perl 5 with core modules
+- make utility
+
+### Installing clang, lld, and llvm tools
+
+On RHEL 10 / Rocky Linux 10:
+
+```bash
+dnf install clang lld llvm
+```
+
+**Note:** The `llvm` package provides `llvm-ar`, `llvm-ranlib`, and `llvm-nm` which are required for the build process.
+
+### Building OpenSSL with Clang and LLD
+
+Run the build script:
+
+```bash
+./build_openssl_lto.sh
+```
+
+This script will:
+- Configure OpenSSL with clang and lld
+- Apply maximum optimizations (`-O3`)
+- Build with native CPU optimizations (`-march=native`)
+- Use lld as the linker for faster linking
+- Ensure ML-DSA and SLH-DSA algorithms are enabled
+- Run tests
+- Install to `/home/user/apps/openssl/3/3.6.0`
+
+**Note:** The build uses clang and lld for optimized compilation. Build time is typically 1-2 hours depending on your system.
+
+### Verifying Post-Quantum Algorithm Support
+
+After building, verify that the algorithms are available:
+
+```bash
+./verify_pq_algorithms.sh
+```
+
+This script will:
+- Check for ML-DSA algorithms (ML-DSA-44, ML-DSA-65, ML-DSA-87)
+- Check for SLH-DSA algorithms (all variants)
+- Test key generation for each algorithm
+- Report any missing algorithms
+
+### Using the Built OpenSSL
+
+To use the built OpenSSL in your environment:
+
+```bash
+export PATH="/home/user/apps/openssl/3/3.6.0/bin:$PATH"
+export LD_LIBRARY_PATH="/home/user/apps/openssl/3/3.6.0/lib64:$LD_LIBRARY_PATH"
+```
+
+Verify the installation:
+
+```bash
+openssl version -a
+openssl list -signature-algorithms | grep -E "ML-DSA|SLH-DSA"
+```
+
+### Build Configuration Details
+
+#### Compiler Flags
+
+- `-O3`: Maximum optimization level
+- `-march=native`: Optimize for the current CPU architecture
+- `-fuse-ld=lld`: Use lld as the linker (faster than default GNU ld)
+
+#### Linker Flags
+
+- `-fuse-ld=lld`: Use lld linker for faster linking
+
+**Note:** LTO (Link Time Optimization) flags were removed due to linking issues. The build uses standard optimizations with clang and lld for optimal performance.
+
+#### OpenSSL Configuration
+
+The build script configures OpenSSL with:
+- Shared libraries enabled
+- SSLv3 disabled (security)
+- TLS 1.3 enabled
+- ML-DSA and SLH-DSA enabled by default (not disabled)
+
+### Troubleshooting Build Issues
+
+#### Build Fails with Linking Errors
+
+If you encounter linking errors, you can try:
+1. Reducing optimization: Change `-O3` to `-O2` in the build script
+2. Checking clang/lld versions are compatible
+3. Ensuring all required LLVM tools are installed (`llvm` package)
+4. Verifying that libraries are installed to `lib64` (not `lib`) on 64-bit systems
+
+#### Algorithms Not Found
+
+If algorithms are not found after building:
+1. Check that ML-DSA and SLH-DSA are not disabled in `configdata.pm`
+2. Verify the OpenSSL version: `openssl version` should show 3.6.0
+3. Check library path: `ldd $(which openssl)` should show the correct libraries
+
+#### Test Failures
+
+If tests fail:
+1. Check system dependencies are installed
+2. Verify Perl modules are available
+3. Check for sufficient disk space and memory
+4. Review test output for specific error messages
+
+### Performance Considerations
+
+Clang/LLD optimized builds:
+- **Build time**: Similar to standard builds (typically 1-2 hours)
+- **Memory usage**: Standard during compilation and linking
+- **Binary size**: Optimized with `-O3` and native CPU optimizations
+- **Runtime performance**: Optimized with `-O3` and `-march=native` flags
+- **Linking speed**: Faster with lld linker compared to GNU ld
+
+### Build Scripts
+
+- `build_openssl_lto.sh`: Main build script for OpenSSL 3.6.0 with clang and lld
+- `verify_pq_algorithms.sh`: Verification script to test PQ algorithm support
 
 ---
 
@@ -850,6 +985,8 @@ The configuration file includes sections for:
 ## Files and Scripts
 
 ### Scripts
+- `build_openssl_lto.sh` - Build OpenSSL 3.6.0 with clang/lld and PQ support
+- `verify_pq_algorithms.sh` - Verify PQ algorithm support in built OpenSSL
 - `create_pq_ca.sh` - Create complete CA hierarchy
 - `generate_pq_crl.sh` - Generate CRL
 - `test_pq_ocsp.sh` - Test OCSP with root CA
